@@ -10,6 +10,9 @@ Os treinos ficam no `localStorage` do aparelho, em JSON. Nada é enviado para o 
 - `app.css`: visual, nos temas claro e escuro
 - `app.js`: dados, cálculos e telas
 - `analise.js`: tempo, calorias e somas por dia ou período, em funções puras
+- `jogo.js`: metas, sequência, medalhas, pontos e níveis, em funções puras
+- `medalhas.js`: desenho das medalhas
+- `testes/`: abra `/testes/` no servidor local. Os dados de exemplo ficam só ali
 - `corpo.js`: desenho do corpo e lista de músculos
 - `sw.js`: abre sem internet. Ao publicar, aumente a versão do cache e inclua nele qualquer arquivo novo
 - `manifest.json` e `icon.png`: instalação na tela de início
@@ -28,7 +31,11 @@ Os treinos ficam no `localStorage` do aparelho, em JSON. Nada é enviado para o 
 
 O formato salvo em `treino-dados` precisa continuar compatível entre versões, para ninguém perder o histórico. O músculo de um exercício é o campo opcional `musc`.
 
-Campos opcionais do treino, criados na versão 2 do backup: `minMusc` (minutos de musculação), `peso` (kg usados no cálculo), `ritmo` (`normal` ou `intenso`), `ini` e `fim` (horários da sessão). `min` e `km` são da esteira. Em `config`: `peso` e `agenda`, com um tipo por dia de segunda a domingo (`fe`, `f`, `e`, `d`). A importação aceita as versões 1 e 2.
+Campos opcionais do treino, criados na versão 2 do backup: `minMusc` (minutos de musculação), `peso` (kg usados no cálculo), `ritmo` (`normal` ou `intenso`), `ini` e `fim` (horários da sessão). `min` e `km` são da esteira. Em `config`: `peso` e `agenda`, com um tipo por dia de segunda a domingo (`fe`, `f`, `e`, `d`). A versão 3 acrescenta em `config`: `metas`, `folgas` (segundas-feiras das semanas protegidas) e `vistos` (comemorações já mostradas). A importação aceita as versões 1, 2 e 3.
+
+## Metas, medalhas e pontos
+
+Nada disso tem contador salvo: `jogo()` recalcula tudo do histórico, então corrigir ou apagar um treino corrige o resto. `metas.v` guarda as metas e a agenda com a data em que passaram a valer, para uma mudança nunca reescrever semanas passadas. Treino em dia de descanso fica no histórico, mas não vale ponto, meta nem medalha, com exceção de "Primeiro treino".
 
 ## Calorias
 
@@ -36,4 +43,4 @@ kcal = MET × peso × horas. O gasto extra usa MET − 1. Os valores de MET são
 
 ## Cores
 
-Cada cor tem um assunto só: vermelho para calorias (gráficos separam musculação em amarelo e esteira em azul), amarelo para força, azul para esteira, branco e cinza para tempo.
+Cada cor tem um assunto só: vermelho para calorias (gráficos separam musculação em amarelo e esteira em azul), amarelo para força, azul para esteira, branco e cinza para tempo. Exceção: nos anéis do dia, os minutos são amarelos. As medalhas usam grafite para constância, amarelo para força, marrom para volume, azul para esteira e verde para as especiais.
