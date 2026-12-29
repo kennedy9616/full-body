@@ -1,0 +1,17 @@
+{
+  "name": "Meu treino full body",
+  "short_name": "Treino",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c4122f",
+  "theme_color": "#c4122f",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
