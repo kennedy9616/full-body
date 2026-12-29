@@ -1,6 +1,6 @@
 // Faz o app abrir sem internet. Ao mudar os arquivos, aumente a versão: a nova é buscada quando houver rede.
-const C = 'treino-v2';
-const ARQUIVOS = ['./index.html', './app.css', './corpo.js', './app.js', './manifest.json', './icon.png'];
+const C = 'treino-v3';
+const ARQUIVOS = ['./index.html', './app.css', './corpo.js', './analise.js', './app.js', './manifest.json', './icon.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 // apaga só os caches antigos deste app: outros sites do mesmo endereço têm os deles
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => /^treino-v\d+$/.test(n) && n !== C).map(n => caches.delete(n)))).then(() => self.clients.claim())));
