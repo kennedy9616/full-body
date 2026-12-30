@@ -52,11 +52,16 @@ const marcas=(logs,metas,itens)=>itens.map(({id,name})=>{let w0=0,mx=0,st=2.5;fo
   if(!w0)return null;const m=metas?.ex?.[id];if(m?.off)return{id,name,off:true,mx,prox:mx+2*st};const de=m?m.de:w0,alvo=m?m.alvo:w0+2*st;return{id,name,mx,de,alvo,ok:mx>=alvo,p:mx>=alvo?1:Math.max(0,(mx-de)/(alvo-de||1)),prox:mx+2*st}}).filter(Boolean);
 
 /* medalhas: n = número gravado, s = desenho, t = metal (0 bronze, 1 prata, 2 ouro, 3 titânio) */
-const CATS={con:'Constância',for:'Força',vol:'Volume total',est:'Esteira',esp:'Especiais'};
+const CATS={cor:'Meta corporal',con:'Constância',for:'Força',vol:'Volume total',est:'Esteira',esp:'Especiais'};
 const MEDALHAS=[
+  ...[[1,0,'Primeiro quarto'],[2,1,'Metade do caminho'],[3,2,'Três quartos'],[4,2,'Peso-alvo']].map(([q,t,nome])=>({id:'cq'+q,c:'cor',t,n:q*25+'%',l:'caminho',nome,como:q<4?`Percorra ${q*25}% do caminho até o peso-alvo, pela média de 7 dias.`:'Chegue ao peso-alvo pela média de 7 dias.'})),
+  {id:'cc',c:'cor',t:2,s:'fita',nome:'Cintura-alvo',como:'Chegue à cintura que você escolheu.'},
+  {id:'cg',c:'cor',t:2,s:'gota',nome:'Gordura-alvo',como:'Chegue ao percentual de gordura que você escolheu.'},
+  {id:'cf',c:'cor',f:'fin',t:3,s:'pico',nome:'Meta completa',como:'Alcance todos os alvos que você escolheu: peso, cintura e gordura.'},
   {id:'t1',c:'con',t:0,s:'halter',nome:'Primeiro treino',como:'Registre seu primeiro treino.'},
   ...[[10,0],[25,1],[50,2],[100,3]].map(([n,t])=>({id:'t'+n,c:'con',t,n,l:'treinos',nome:n+' treinos',como:`Complete ${n} treinos.`})),
   ...[[1,0],[4,1],[8,2],[12,3]].map(([n,t])=>({id:'s'+n,c:'con',t,n,l:n>1?'semanas':'semana',nome:n>1?n+' semanas cumpridas':'1 semana cumprida',como:n>1?`Cumpra as metas de ${n} semanas, seguidas ou não.`:'Cumpra as metas de uma semana.'})),
+  ...[[4,0],[12,1],[26,2]].map(([n,t])=>({id:'m'+n,c:'con',t,n,l:'semanas',nome:n+' semanas medindo',como:`Registre uma medida toda semana por ${n} semanas seguidas.`})),
   {id:'r1',c:'for',t:0,s:'sobe',nome:'Primeiro recorde',como:'Passe sua melhor marca em um exercício.'},
   {id:'r10',c:'for',t:1,n:10,l:'recordes',nome:'10 recordes',como:'Some 10 recordes em qualquer exercício.'},
   ...[[10,0],[25,1],[50,2]].map(([n,t])=>({id:'f'+n,c:'for',t,n:'+'+n+'%',l:'força',nome:`+${n}% de força`,como:`Aumente em ${n}% a força estimada de um exercício com carga.`})),
@@ -69,7 +74,7 @@ const MEDALHAS=[
   {id:'dm',c:'esp',t:2,s:'bandeira',nome:'Desafio do mês',como:'Complete o desafio de um mês.'},
   {id:'vp',c:'esp',t:1,s:'volta',nome:'De volta',como:'Volte a treinar depois de uma pausa de 2 semanas ou mais. Descansar também faz parte.'}];
 
-const jogo=({logs:todos,metas,agenda,folgas=[],hoje})=>{
+const jogo=({logs:todos,metas,agenda,folgas=[],hoje,medidas=[],corpo=null})=>{
   const logs=todos.filter(l=>l.date<=hoje),V=logs.filter(l=>tipoDia(metas,agenda,l.date)!=='d'),rec=recordesDe(logs),dias=new Map(),G={};
   for(const l of V){const d=dias.get(l.date)||{ex:false,est:false,km:0};d.ex||=l.ex.length>0;d.est||=l.km>0||l.min>0;d.km+=l.km||0;dias.set(l.date,d)}
   const ganha=(id,data,txt)=>(G[id]??=[]).push({data,txt});
@@ -115,8 +120,11 @@ const jogo=({logs:todos,metas,agenda,folgas=[],hoje})=>{
     const w=S.filter(s=>s.k.startsWith(y)),t=Array.from({length:diasMes(y)},(_,i)=>maisDias(y+'-01',i)).filter(k=>diaSem(k)===0).length;if(w.length===t&&w.every(s=>s.ok||s.folga)&&w.filter(s=>s.ok).length>=3)ganha('mp',w.at(-1).em||(maisDias(w.at(-1).k,6)<hoje?maisDias(w.at(-1).k,6):hoje),`Todas as ${t} semanas de ${mesNome(y)}.`)}
   logs.forEach((l,i)=>{if(!i)return;const g=entre(logs[i-1].date,l.date);if(g>=PAUSA_DIAS&&tipoDia(metas,agenda,l.date)!=='d')ganha('vp',l.date,`${nomeL(l)}, depois de ${g} dias.`)});
 
+  const mc=medalhasCorpo(corpo,medidas,folgas,hoje,ganha),xc=metaEm(corpo,hoje);
   const tn=V.length,wn=oks.length,pg=(v,n,u='')=>({p:Math.min(1,v/n),txt:`${v} de ${n}${u}`}),dv=(v,n)=>Math.floor(v*10+1e-6)/10>=n?n:Math.floor(v*10+1e-6)/10;
-  const prog=m=>{const n=+String(m.n??'').replace(/\D/g,'');if(m.id==='t1')return pg(0,1);if(m.id==='k5')return{p:Math.min(1,maiorKm/5),txt:`${nbr(maiorKm)} de 5 km`};if(m.id==='r1')return pg(Math.min(nr,1),1);if(m.id==='r10')return pg(nr,10);
+  const prog=m=>{const n=+String(m.n??'').replace(/\D/g,'');if(m.c==='cor'){if(!xc)return{p:0,txt:'Defina sua meta'};if(m.id==='cf')return{p:0,txt:'Ainda não'};if(m.id==='cc'||m.id==='cg'){const k=m.id==='cc'?'cint':'gord',u=k==='cint'?' cm':'%',a=ultima(medidas.filter(x=>x.date<=hoje),k);return{p:0,txt:!xc[k]?'Defina o alvo':a?`Atual: ${nbr(a.media)}${u}`:'Sem medida'}}
+      return{p:Math.min(1,mc.mx*100/n),txt:`${Math.floor(mc.mx*100+1e-6)} de ${n}%`}}
+    if(m.id[0]==='m'&&m.id!=='mp')return pg(Math.min(mc.seq,n),n);if(m.id==='t1')return pg(0,1);if(m.id==='k5')return{p:Math.min(1,maiorKm/5),txt:`${nbr(maiorKm)} de 5 km`};if(m.id==='r1')return pg(Math.min(nr,1),1);if(m.id==='r10')return pg(nr,10);
     if(m.id==='p5')return{p:0,txt:melhorR?'Atual: '+ritmoTxt(melhorR):'Faça 5 km'};if(m.id==='dm'){const d=desafio(hoje.slice(0,7));return d.alvo&&!d.aceitar?{p:Math.min(1,d.v/d.alvo),txt:`${nbr(d.v)} de ${nbr(d.alvo)}${d.tipo==='km'?' km':''}`}:{p:0,txt:'Ainda não'}}
     if(m.id==='sp'){const s=S.at(-1);return s?.meta.dias?pg(Math.min(s.dias,s.meta.dias),s.meta.dias,' dias'):{p:0,txt:'Ainda não'}}if(m.c==='esp')return{p:0,txt:'Ainda não'};
     if(m.id[0]==='t')return pg(tn,n);if(m.id[0]==='s')return pg(wn,n);if(m.id[0]==='f')return{p:Math.min(1,mf/(n/100)),txt:`${Math.floor(mf*100+1e-6)} de ${n}%`};if(m.id[0]==='v')return{p:Math.min(1,vt/n/1000),txt:`${nbr(dv(vt/1000,n))} de ${n} t`};return{p:Math.min(1,kt/n),txt:`${nbr(dv(kt,n))} de ${n} km`}};
