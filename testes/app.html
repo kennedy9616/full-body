@@ -2,14 +2,15 @@
 <script src="exemplos.js"></script>
 <script>
 /* abre o app de verdade com data simulada e armazenamento só em memória: não lê nem grava os treinos do aparelho.
-   ?c=vazio|um|tres & hoje=AAAA-MM-DD & folga=AAAA-MM-DD & tema=light|dark */
+   ?c=vazio|um|tres & hoje=AAAA-MM-DD & folga=AAAA-MM-DD & tema=light|dark & corpo=1 (meta fictícia) & med=uma|queda|falhas|sobe|parado & abre=1 (primeira abertura) */
 (async()=>{const P=new URLSearchParams(location.search),c=P.get('c')||'vazio',hoje=P.get('hoje')||'2026-12-29',R=Date,dif=R.parse(hoje+'T18:00:00')-R.now();
 window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+window.__dif)}static now(){return R.now()+window.__dif}};window.__dif=dif;
 const M=new Map(),ls={getItem:k=>M.has(k)?M.get(k):null,setItem:(k,v)=>{M.set(k,String(v))},removeItem:k=>{M.delete(k)}};Object.defineProperty(window,'localStorage',{value:ls,configurable:true});
 const h=(await(await fetch('../index.html',{cache:'no-store'})).text()).replace(/(href|src)="(?!#)([\w-]+\.\w+)"/g,'$1="../$2"');
 const app=await(await fetch('../app.js',{cache:'no-store'})).text(),ini=JSON.parse(app.match(/INICIAL=(\{.*\});\r?\nlet S/)[1]);
-ini['config/geral']={meta:3,...(P.get('peso')==='0'?{}:{peso:80}),...(P.get('folga')?{folgas:[P.get('folga')]}:{})};
+ini['config/geral']={meta:3,...(P.get('peso')==='0'?{}:{peso:80}),...(P.get('corpo')?{corpo:EX.corpo(hoje)}:{}),...(P.get('folga')?{folgas:[P.get('folga')]}:{})};
 for(const l of c==='um'?EX.um():c==='tres'?EX.tres(hoje):[]){const{id,...x}=l;ini['treinos/'+id]=x}
+for(const m of EX.medidas(P.get('med'),hoje))ini['medidas/'+m.date]=m;if(!P.get('abre'))M.set('treino-meta-pedida','1');
 M.set('treino-dados',JSON.stringify(ini));M.set('treino-peso-pedido','1');if(P.get('tema'))M.set('treino-tema',P.get('tema'));
 document.open();document.write(h);document.close()})();
 </script></html>
